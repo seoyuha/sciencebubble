@@ -6,6 +6,7 @@
   const nativeRandom = window.__rnd0 || Math.random;
   const QS = new URLSearchParams(location.search);
   const SPECTATE_ROOM = QS.get('spectate');
+  if (SPECTATE_ROOM) document.documentElement.classList.add('net-spec');
   const SPECTATE_TOKEN = QS.get('token');
   const TICK_MS = 1000 / 60;
   const HASH_EVERY = 120;
@@ -483,24 +484,37 @@
     $('titleScreen').classList.add('hidden');
   }
 
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function selBtn(kind, cls, key, n, label) {
+    return `<button class="net-sel ${cls}" data-${key}="${n}" data-kind="${kind}" data-file="${pad2(n)}"><img src="ui/sel/${kind}/normal/${pad2(n)}.png" alt="${label}"></button>`;
+  }
+  function setSelImg(btn, state) {
+    const img = btn.querySelector('img');
+    const src = `ui/sel/${btn.dataset.kind}/${state}/${btn.dataset.file}.png`;
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  }
   function buildEntry() {
-    const grades = [3, 4, 5, 6];
-    $('netGradeRow').innerHTML = grades.map(g => `<button class="net-btn net-grade" data-g="${g}">${g}학년</button>`).join('');
-    $('netClassRow').innerHTML = Array.from({ length: 10 }, (_, i) => `<button class="net-btn net-cls" data-c="${i + 1}">${i + 1}반</button>`).join('');
-    $('netNumGrid').innerHTML = Array.from({ length: 30 }, (_, i) => `<button class="net-btn net-num" data-n="${i + 1}">${i + 1}</button>`).join('');
+    $('netGradeRow').innerHTML = [3, 4, 5, 6].map(g => selBtn('grade', 'net-grade', 'g', g, g + '학년')).join('');
+    $('netClassRow').innerHTML = Array.from({ length: 10 }, (_, i) => selBtn('class', 'net-cls', 'c', i + 1, (i + 1) + '반')).join('');
+    $('netNumGrid').innerHTML = Array.from({ length: 30 }, (_, i) => selBtn('number', 'net-num', 'n', i + 1, (i + 1) + '번')).join('');
     const saved = JSON.parse(localStorage.getItem('bb_net_me') || 'null');
     if (saved && saved.grade) me.grade = saved.grade;
     if (saved && saved.cls) me.cls = saved.cls;
-    document.querySelectorAll('.net-grade').forEach(b => b.onclick = () => { me.grade = +b.dataset.g; me.num = null; renderEntry(); SoundEngine.sfxPop && SoundEngine.sfxPop(1); });
-    document.querySelectorAll('.net-cls').forEach(b => b.onclick = () => { me.cls = +b.dataset.c; me.num = null; renderEntry(); SoundEngine.sfxPop && SoundEngine.sfxPop(1); });
-    document.querySelectorAll('.net-num').forEach(b => b.onclick = () => { me.num = +b.dataset.n; renderEntry(); SoundEngine.sfxPop && SoundEngine.sfxPop(1); });
+    const pop = () => { try { SoundEngine.sfxPop && SoundEngine.sfxPop(1); } catch (e) { /* ignore */ } };
+    document.querySelectorAll('.net-grade').forEach(b => b.onclick = () => { me.grade = +b.dataset.g; me.num = null; renderEntry(); pop(); });
+    document.querySelectorAll('.net-cls').forEach(b => b.onclick = () => { me.cls = +b.dataset.c; me.num = null; renderEntry(); pop(); });
+    document.querySelectorAll('.net-num').forEach(b => b.onclick = () => { me.num = +b.dataset.n; renderEntry(); pop(); });
+    document.querySelectorAll('.net-sel').forEach(b => {
+      b.addEventListener('pointerdown', () => { if (!b.classList.contains('on')) setSelImg(b, 'pressed'); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => renderEntry()));
+    });
     $('netGoBtn').onclick = enter;
     renderEntry();
   }
   function renderEntry() {
-    document.querySelectorAll('.net-grade').forEach(b => b.classList.toggle('on', +b.dataset.g === me.grade));
-    document.querySelectorAll('.net-cls').forEach(b => b.classList.toggle('on', +b.dataset.c === me.cls));
-    document.querySelectorAll('.net-num').forEach(b => b.classList.toggle('on', +b.dataset.n === me.num));
+    document.querySelectorAll('.net-grade').forEach(b => { const on = +b.dataset.g === me.grade; b.classList.toggle('on', on); setSelImg(b, on ? 'selected' : 'normal'); });
+    document.querySelectorAll('.net-cls').forEach(b => { const on = +b.dataset.c === me.cls; b.classList.toggle('on', on); setSelImg(b, on ? 'selected' : 'normal'); });
+    document.querySelectorAll('.net-num').forEach(b => { const on = +b.dataset.n === me.num; b.classList.toggle('on', on); setSelImg(b, !me.cls ? 'disabled' : on ? 'selected' : 'normal'); });
     const ready = me.grade && me.cls && me.num;
     $('netGoBtn').disabled = !ready;
     $('netWho').textContent = ready ? `${me.grade}학년 ${me.cls}반 ${me.num}번` : (me.cls ? '번호를 눌러요' : '반을 눌러요');
@@ -544,12 +558,12 @@
     const partner = info.labels[1 - info.slot];
     $('netMatchPartner').textContent = info.ai ? '🤖 AI 친구' : partner;
     $('netMatchMine').textContent = `나는 ${mine}`;
-    $('netMatchMeIcon').src = info.slot === 0 ? 'ui/icon/player1.png' : 'ui/icon/player2.png';
+    $('netMatchMeIcon').src = info.slot === 0 ? 'ui/status/1p.png' : 'ui/status/2p.png';
     $('netMatchUnit').textContent = info.unitName;
-    $('netMatchUnitImg').src = `ui/unit/unit_0${Math.min(4, Math.max(1, info.unit + 1))}.png`;
+    $('netMatchUnitImg').src = `ui/unit/unit_${Math.min(4, Math.max(1, info.unit + 1))}.png`;
     document.body.classList.toggle('net-blue', info.slot === 1);
     let n = 3;
-    const setCount = (name) => { const el = $('netMatchCount'); el.src = `ui/count/${name}.png`; el.alt = name; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
+    const setCount = (name) => { const el = $('netMatchCount'); el.src = `ui/count/${name.replace('count', '')}.png`; el.alt = name; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
     setCount('count3');
     countdownTimer = setInterval(() => {
       n--;
