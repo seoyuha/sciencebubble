@@ -1,0 +1,11 @@
+{
+  "name": "sciencebubble",
+  "version": "1.0.0",
+  "private": true,
+  "description": "보글보글 과학 단어 오락실 - 2인 자동 매칭",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" },
+  "license": "UNLICENSED"
+}
