@@ -469,7 +469,10 @@
 
   function show(panelId) {
     ['netEntry', 'netWait', 'netMatch', 'netResult'].forEach(id => $(id).classList.toggle('hidden', id !== panelId));
-    $('netOverlay').classList.toggle('hidden', !panelId);
+    const ov = $('netOverlay');
+    ov.classList.toggle('hidden', !panelId);
+    ov.classList.toggle('bg-wait', panelId === 'netWait');
+    ov.classList.toggle('bg-result', panelId === 'netResult');
   }
   function setStall(on) {
     const el = $('netStall');
@@ -541,12 +544,17 @@
     const partner = info.labels[1 - info.slot];
     $('netMatchPartner').textContent = info.ai ? '🤖 AI 친구' : partner;
     $('netMatchMine').textContent = `나는 ${mine}`;
+    $('netMatchMeIcon').src = info.slot === 0 ? 'ui/icon/player1.png' : 'ui/icon/player2.png';
     $('netMatchUnit').textContent = info.unitName;
+    $('netMatchUnitImg').src = `ui/unit/unit_0${Math.min(4, Math.max(1, info.unit + 1))}.png`;
+    document.body.classList.toggle('net-blue', info.slot === 1);
     let n = 3;
-    $('netMatchCount').textContent = n;
+    const setCount = (name) => { const el = $('netMatchCount'); el.src = `ui/count/${name}.png`; el.alt = name; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; };
+    setCount('count3');
     countdownTimer = setInterval(() => {
       n--;
-      if (n > 0) { $('netMatchCount').textContent = n; return; }
+      if (n > 0) { setCount('count' + n); return; }
+      if (n === 0) { setCount('go'); return; }
       clearInterval(countdownTimer);
       startOnlineGame(info.seed);
     }, 800);
@@ -573,7 +581,7 @@
     stopLoop();
     try { SoundEngine.stopBgm(); } catch (e) { /* ignore */ }
     if (NET.mode === 'play') socket.emit('end', { score, stage: st, cleared });
-    leaveToPanel(cleared ? '🎉 단원 클리어!' : '게임 끝',
+    leaveToPanel(cleared ? '단원을 모두 풀었어요!' : '게임 끝',
       `${NET.labels[0]} · ${NET.labels[1]}\n점수 ${score.toLocaleString()}점`, true);
   }
   function leaveToPanel(title, body, auto) {
@@ -583,10 +591,11 @@
     show('netResult');
     $('netResultTitle').textContent = title;
     $('netResultBody').textContent = body;
+    $('netResultBanner').src = auto ? 'ui/banner/unit_clear.png' : 'ui/banner/well_done.png';
     clearInterval(countdownTimer);
     let n = 15;
-    const lbl = $('netAgainBtn');
-    const upd = () => { lbl.textContent = auto ? `새 짝꿍 찾기 (${n})` : '새 짝꿍 찾기'; };
+    const lbl = $('netAgainCount');
+    const upd = () => { lbl.textContent = auto ? String(n) : ''; };
     upd();
     if (auto) countdownTimer = setInterval(() => { n--; upd(); if (n <= 0) { clearInterval(countdownTimer); requeue(); } }, 1000);
   }
@@ -649,6 +658,7 @@
     $('netResultBody').textContent = text;
     $('netAgainBtn').classList.add('hidden');
     $('netQuitBtn').classList.add('hidden');
+    $('netResultBanner').classList.add('hidden');
   }
 
   // ---------- 연결 ----------
@@ -674,6 +684,7 @@
 
   function init() {
     hideTitle();
+    document.body.classList.add('net-on');
     if (SPECTATE_ROOM) {
       NET.mode = 'spectate';
       connect();
