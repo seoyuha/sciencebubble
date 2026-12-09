@@ -203,7 +203,7 @@ setInterval(() => { // 오래된 관전 토큰 정리
 io.on('connection', (socket) => {
   // ----- 학생 -----
   socket.on('enter', (msg, ack) => {
-    const grade = int(msg && msg.grade, 1, 6), cls = int(msg && msg.cls, 1, 20), num = int(msg && msg.num, 1, 40);
+    const grade = int(msg && msg.grade, 3, 3), cls = int(msg && msg.cls, 1, 20), num = int(msg && msg.num, 1, 40);
     if (!grade || !cls || !num) return ack && ack({ ok: false, msg: '학년, 반, 번호를 다시 골라 주세요.' });
     if (!settings.open) return ack && ack({ ok: false, msg: '선생님이 아직 게임을 열지 않았어요. 잠시 기다려 주세요.' });
     // 같은 번호로 이미 들어와 있으면 예전 연결을 내보낸다

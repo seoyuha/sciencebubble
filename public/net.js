@@ -494,11 +494,11 @@
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
   }
   function buildEntry() {
-    $('netGradeRow').innerHTML = [3, 4, 5, 6].map(g => selBtn('grade', 'net-grade', 'g', g, g + '학년')).join('');
+    $('netGradeRow').innerHTML = [3].map(g => selBtn('grade', 'net-grade', 'g', g, g + '학년')).join('');
     $('netClassRow').innerHTML = Array.from({ length: 10 }, (_, i) => selBtn('class', 'net-cls', 'c', i + 1, (i + 1) + '반')).join('');
     $('netNumGrid').innerHTML = Array.from({ length: 30 }, (_, i) => selBtn('number', 'net-num', 'n', i + 1, (i + 1) + '번')).join('');
     const saved = JSON.parse(localStorage.getItem('bb_net_me') || 'null');
-    if (saved && saved.grade) me.grade = saved.grade;
+    me.grade = 3;
     if (saved && saved.cls) me.cls = saved.cls;
     const pop = () => { try { SoundEngine.sfxPop && SoundEngine.sfxPop(1); } catch (e) { /* ignore */ } };
     document.querySelectorAll('.net-grade').forEach(b => b.onclick = () => { me.grade = +b.dataset.g; me.num = null; renderEntry(); pop(); });
